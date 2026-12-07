@@ -1,5 +1,5 @@
 use crate::config::KybConfig;
-use crate::tasks::import_new_data::import_new_data;
+use crate::tasks::import_new_data::{import_new_data, log_import_error};
 use chrono::{Duration as ChronoDuration, Local, Timelike};
 use r2d2::Pool;
 use r2d2_sqlite::SqliteConnectionManager;
@@ -31,6 +31,10 @@ pub async fn schedule_update(pool: Pool<SqliteConnectionManager>) {
         )
         .await;
 
-        let _ = import_new_data(pool.clone()).await;
+        // A failed update keeps serving yesterday's data: say so, or a stale register goes unnoticed.
+        match import_new_data(pool.clone()).await {
+            Ok(()) => println!("update: done"),
+            Err(e) => log_import_error("update error", e.as_ref()),
+        }
     }
 }

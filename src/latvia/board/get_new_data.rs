@@ -29,10 +29,9 @@ pub async fn fetch_and_store_data(
     print("Store members of board");
     // CREATE TABLE, IF DOES NOT EXIST
     create_table(&conn).await?;
-    // DELETE ALL EXISTING RECORDS
-    conn.execute("DELETE FROM officers", [])?;
-    // Begin a transaction
+    // Delete and refill in one transaction: lookups keep the old rows until the new ones commit, never an empty table.
     let transaction = conn.transaction()?;
+    transaction.execute("DELETE FROM officers", [])?;
 
     {
         let mut stmt = transaction.prepare(
