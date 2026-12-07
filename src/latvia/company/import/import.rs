@@ -16,11 +16,9 @@ pub async fn import_companies_from_csv(
 ) -> Result<(), Box<dyn Error>> {
     // CREATE TABLE, IF DOES NOT EXIST
     Company::create_table(&conn).await?;
-    // DELETE ALL EXISTING RECORDS
-    conn.execute("DELETE FROM company WHERE public_sector = '0'", [])?;
-
-    // Begin a transaction
+    // Delete and refill in one transaction: lookups keep the old rows until the new ones commit, never an empty table.
     let transaction = conn.transaction()?;
+    transaction.execute("DELETE FROM company WHERE public_sector = '0'", [])?;
 
     {
         let mut stmt = transaction.prepare(

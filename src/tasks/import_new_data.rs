@@ -33,3 +33,13 @@ pub async fn import_new_data(pool: Pool<SqliteConnectionManager>) -> Result<(), 
     // drop(pool);
     Ok(())
 }
+
+/// Prints an import error and its causes to stderr (the journal, under systemd).
+pub fn log_import_error(context: &str, e: &(dyn Error + 'static)) {
+    eprintln!("{}: {}", context, e);
+    let mut source = e.source();
+    while let Some(cause) = source {
+        eprintln!("  caused by: {}", cause);
+        source = cause.source();
+    }
+}

@@ -79,9 +79,9 @@ pub async fn import_pvd_from_csv(
     mut rdr: Reader<Cursor<String>>,
 ) -> Result<(), Box<dyn Error>> {
     PvdRecord::create_table(conn).await?;
-    conn.execute("DELETE FROM pvd", [])?;
-
+    // Delete and refill in one transaction: lookups keep the old rows until the new ones commit, never an empty table.
     let transaction = conn.transaction()?;
+    transaction.execute("DELETE FROM pvd", [])?;
 
     {
         let mut stmt = transaction.prepare(
